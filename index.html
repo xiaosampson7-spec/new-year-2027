@@ -1,0 +1,2326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>一起跨年 · 2027</title>
+<style>
+  :root {
+    --gold: #ffd98a;
+    --cyan: #67e8f9;
+    --pink: #f472b6;
+    --glass: rgba(10, 14, 28, 0.56);
+    --border: rgba(255, 255, 255, 0.16);
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #02030a;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    touch-action: none;
+  }
+  #glCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: radial-gradient(circle at 50% 35%, #090e24 0%, #030510 58%, #010207 100%);
+  }
+
+  /* Act 1 subtle background code (matches opening sequence) */
+  #codeBackdrop {
+    position: fixed;
+    left: max(14px, env(safe-area-inset-left));
+    top: max(16px, env(safe-area-inset-top));
+    width: min(420px, 68vw);
+    pointer-events: none;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: clamp(10px, 1.8vw, 13px);
+    line-height: 1.65;
+    color: rgba(196, 224, 255, 0.24);
+    text-shadow: 0 0 12px rgba(120, 180, 255, 0.18);
+    white-space: pre;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 1.1s ease;
+    z-index: 2;
+    mask-image: linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.7) 75%, transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.7) 75%, transparent 100%);
+  }
+  #codeBackdrop.visible { opacity: 1; }
+
+  /* Start screen overlay */
+  #startOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: radial-gradient(circle at 50% 45%, rgba(11, 18, 42, 0.55), rgba(2, 3, 10, 0.86));
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: opacity 0.9s ease, visibility 0.9s ease;
+  }
+  #startOverlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .start-card {
+    text-align: center;
+    max-width: 340px;
+    width: 100%;
+    padding: 34px 24px 28px;
+    border-radius: 24px;
+    background: rgba(10, 16, 36, 0.62);
+    border: 1px solid rgba(255, 224, 160, 0.22);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), inset 0 0 32px rgba(255, 217, 138, 0.06);
+  }
+  .start-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    border: 1px solid rgba(255, 217, 138, 0.35);
+    background: rgba(255, 217, 138, 0.08);
+    margin-bottom: 16px;
+  }
+  .start-title {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, #fff8e7 0%, #ffd98a 50%, #7dd3fc 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 10px;
+  }
+  .start-sub {
+    font-size: 13px;
+    color: rgba(226, 232, 240, 0.78);
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+  .btn-primary {
+    width: 100%;
+    border: none;
+    border-radius: 999px;
+    padding: 14px 24px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: #160f05;
+    background: linear-gradient(135deg, #fff0c2 0%, #fbbf24 55%, #f59e0b 100%);
+    box-shadow: 0 8px 28px rgba(251, 191, 36, 0.36);
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.2s ease;
+  }
+  .btn-primary:active { transform: scale(0.97); }
+  .btn-ghost {
+    margin-top: 12px;
+    width: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-size: 13px;
+    color: rgba(241, 245, 249, 0.88);
+    background: rgba(255, 255, 255, 0.05);
+    cursor: pointer;
+  }
+  .start-tip {
+    margin-top: 16px;
+    font-size: 11px;
+    color: rgba(148, 163, 184, 0.72);
+  }
+
+  /* Minimal floating HUD */
+  #hudTop {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    z-index: 12;
+    display: flex;
+    gap: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+  }
+  #hudTop.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .icon-btn {
+    height: 36px;
+    min-width: 36px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--glass);
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.95); }
+
+  /* Bottom timeline / chapter pill */
+  #hudBottom {
+    position: fixed;
+    left: 50%;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 12;
+    width: min(440px, calc(100vw - 28px));
+    padding: 8px 14px 10px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(6, 10, 22, 0.44);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+  }
+  #hudBottom.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .hud-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: rgba(226, 232, 240, 0.8);
+    margin-bottom: 6px;
+  }
+  #sceneLabel {
+    color: var(--gold);
+    letter-spacing: 1px;
+  }
+  #progressTrack {
+    position: relative;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+    cursor: pointer;
+  }
+  #progressFill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #67e8f9, #ffd98a, #f472b6);
+  }
+  .hint-mini {
+    margin-top: 5px;
+    text-align: center;
+    font-size: 10px;
+    color: rgba(148, 163, 184, 0.72);
+  }
+
+  /* Customize modal */
+  #customModal {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(2, 4, 12, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  #customModal.open { display: flex; }
+  .modal-box {
+    width: min(380px, 100%);
+    padding: 22px 20px;
+    border-radius: 20px;
+    background: rgba(12, 18, 38, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
+  .modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--gold);
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .field {
+    margin-bottom: 12px;
+  }
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: rgba(203, 213, 225, 0.85);
+    margin-bottom: 5px;
+  }
+  .field input[type="text"] {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font-size: 14px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .field input[type="text"]:focus {
+    border-color: var(--gold);
+  }
+  .field input[type="file"] {
+    width: 100%;
+    font-size: 12px;
+    color: rgba(203, 213, 225, 0.8);
+  }
+  .modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .btn-sm {
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.07);
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .btn-sm.accent {
+    border: none;
+    color: #181004;
+    font-weight: 600;
+    background: linear-gradient(135deg, #fde68a, #f59e0b);
+  }
+  #toast {
+    position: fixed;
+    left: 50%;
+    top: 22px;
+    transform: translateX(-50%) translateY(-16px);
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(255, 217, 138, 0.35);
+    color: var(--gold);
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    z-index: 40;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+<canvas id="glCanvas"></canvas>
+<pre id="codeBackdrop"></pre>
+
+<!-- Start Overlay -->
+<div id="startOverlay">
+  <div class="start-card">
+    <div class="start-badge">NEW YEAR 3D SHOW</div>
+    <h1 class="start-title" id="coverTitle">一起跨年 · 2027</h1>
+    <p class="start-sub" id="coverSub">隔这么远，也想和你一起看漫天烟花、古镇锦鲤与星辰巨鲸。</p>
+    <button class="btn-primary" id="startBtn">开启跨年烟花</button>
+    <button class="btn-ghost" id="openCustomFromStart">自定义对方名字 / 祝福语</button>
+    <div class="start-tip">支持手机竖屏/横屏 · 拖动旋转视角 · 轻点屏幕放烟花</div>
+  </div>
+</div>
+
+<!-- Top Controls -->
+<div id="hudTop">
+  <button class="icon-btn" id="soundBtn" title="声音">🔊 音乐</button>
+  <button class="icon-btn" id="replayBtn" title="重播">↻ 重播</button>
+  <button class="icon-btn" id="customBtn" title="自定义">✎ 定制</button>
+</div>
+
+<!-- Bottom Timeline -->
+<div id="hudBottom">
+  <div class="hud-row">
+    <span id="sceneLabel">星尘序章</span>
+    <span id="timeLabel">00:00 / 00:38</span>
+  </div>
+  <div id="progressTrack"><div id="progressFill"></div></div>
+  <div class="hint-mini">轻点屏幕任意位置放烟花 · 滑动调整镜头</div>
+</div>
+
+<!-- Customize Modal -->
+<div id="customModal">
+  <div class="modal-box">
+    <div class="modal-title">
+      <span>定制你的跨年贺卡</span>
+      <button class="icon-btn" id="closeModalBtn" style="height:28px;min-width:28px;padding:0 8px;">✕</button>
+    </div>
+    <div class="field">
+      <label for="inputName">天空出现的名字（建议 2~6 字）</label>
+      <input type="text" id="inputName" maxlength="12" placeholder="你的名字" />
+    </div>
+    <div class="field">
+      <label for="inputYear">跨年年份</label>
+      <input type="text" id="inputYear" maxlength="6" placeholder="2027" />
+    </div>
+    <div class="field">
+      <label for="inputMsg">结尾双鲸祝福语</label>
+      <input type="text" id="inputMsg" maxlength="16" placeholder="明年也一起看吧" />
+    </div>
+    <div class="field">
+      <label for="inputAudio">可选：换上自己喜欢的背景音乐（MP3/M4A）</label>
+      <input type="file" id="inputAudio" accept="audio/*" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-sm" id="exportHtmlBtn">导出专属 HTML</button>
+      <button class="btn-sm accent" id="applyCustomBtn">应用并预览</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script id="configData" type="application/json">{"name":"你的名字","year":"2027","msg":"明年也一起看吧"}</script>
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. CONFIG & URL PARAMS
+  // =========================================================================
+  const defaultCfg = (() => {
+    try {
+      return JSON.parse(document.getElementById('configData').textContent);
+    } catch (_) {
+      return { name: '你的名字', year: '2027', msg: '明年也一起看吧' };
+    }
+  })();
+
+  const params = new URLSearchParams(location.search);
+  const CONFIG = {
+    name: (params.get('name') || defaultCfg.name || '你的名字').trim().slice(0, 12),
+    year: (params.get('year') || defaultCfg.year || '2027').trim().slice(0, 6),
+    msg: (params.get('msg') || defaultCfg.msg || '明年也一起看吧').trim().slice(0, 16)
+  };
+
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile|MicroMessenger/i.test(navigator.userAgent) || Math.min(window.innerWidth, window.innerHeight) < 680;
+
+  document.title = `一起跨年 · ${CONFIG.year}`;
+  document.getElementById('coverTitle').textContent = `一起跨年 · ${CONFIG.year}`;
+
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+  function showToast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  // =========================================================================
+  // 2. CODE BACKDROP (ACT 1)
+  // =========================================================================
+  const codeBackdrop = document.getElementById('codeBackdrop');
+  function updateCodeBackdrop() {
+    codeBackdrop.textContent = [
+      ' 1  function heartDrop(a) {',
+      ' 2    const x = 16 * sin(a) ** 3',
+      ' 3    const y = 13 * cos(a)',
+      ' 4            - 5 * cos(2 * a)',
+      ' 5            - 2 * cos(3 * a)',
+      ' 6            - cos(4 * a)',
+      ' 7    const z = 2 * sin(3 * a)',
+      ' 8    return [x, y, z]',
+      ' 9  }',
+      '10',
+      '11  function midnight(progress) {',
+      '12    let phase = progress * PI * 2',
+      '13    let [x, y, z] = heartDrop(phase)',
+      '14    return [',
+      '15      x * 0.0395,',
+      '16      y * 0.044 + 0.077,',
+      '17      z * 0.042',
+      '18    ]',
+      '19  }',
+      '20',
+      `21  const targetYear = "${CONFIG.year}"`,
+      `22  const wishFor = "${CONFIG.name}"`
+    ].join('\n');
+  }
+  updateCodeBackdrop();
+
+  // =========================================================================
+  // 3. WEB AUDIO SYNTHESIZER (DREAMY CINEMATIC PAD + ARPEGGIO + FIREWORK SFX)
+  // =========================================================================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.enabled = true;
+      this.started = false;
+      this.customAudio = null;
+      this.noteTimer = 0;
+      this.step = 0;
+      // Uplifting emotional progression (C#m -> A -> E -> B in C major transposed: Am -> F -> C -> G)
+      this.chords = [
+        [220.00, 261.63, 329.63, 493.88], // Am9
+        [174.61, 220.00, 261.63, 392.00], // Fmaj9
+        [261.63, 329.63, 392.00, 493.88], // Cmaj7
+        [196.00, 246.94, 293.66, 440.00]  // G6
+      ];
+      this.melody = [
+        659.25, 783.99, 880.00, 783.99, 659.25, 523.25, 587.33, 659.25,
+        523.25, 659.25, 783.99, 1046.50, 987.77, 880.00, 783.99, 659.25
+      ];
+    }
+
+    init() {
+      if (this.started) {
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        if (this.customAudio && this.enabled) this.customAudio.play().catch(() => {});
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.enabled ? 0.34 : 0.0;
+      this.master.connect(this.ctx.destination);
+      this.started = true;
+      if (this.customAudio && this.enabled) {
+        this.customAudio.play().catch(() => {});
+      }
+    }
+
+    setEnabled(flag) {
+      this.enabled = flag;
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(flag ? 0.34 : 0.0, this.ctx.currentTime, 0.08);
+      }
+      if (this.customAudio) {
+        if (flag) this.customAudio.play().catch(() => {});
+        else this.customAudio.pause();
+      }
+    }
+
+    setCustomAudioFile(file) {
+      if (!file) return;
+      if (this.customAudio) {
+        this.customAudio.pause();
+        URL.revokeObjectURL(this.customAudio.src);
+      }
+      const url = URL.createObjectURL(file);
+      const audio = new Audio(url);
+      audio.loop = true;
+      audio.volume = 0.72;
+      this.customAudio = audio;
+      if (this.started && this.enabled) {
+        audio.play().catch(() => {});
+      }
+    }
+
+    playPad(freqs, duration) {
+      if (!this.ctx || !this.enabled || this.customAudio) return;
+      const now = this.ctx.currentTime;
+      freqs.forEach((f, idx) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const filter = this.ctx.createBiquadFilter();
+        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = f * (idx === 0 ? 0.5 : 1.0);
+        filter.type = 'lowpass';
+        filter.frequency.value = 1100;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.055 / freqs.length, now + 0.6);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.master);
+        osc.start(now);
+        osc.stop(now + duration + 0.05);
+      });
+    }
+
+    playBell(freq, vol = 0.09) {
+      if (!this.ctx || !this.enabled || this.customAudio) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc2.type = 'triangle';
+      osc.frequency.value = freq;
+      osc2.frequency.value = freq * 2.0;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
+      osc.connect(gain);
+      osc2.connect(gain);
+      gain.connect(this.master);
+      osc.start(now);
+      osc2.start(now);
+      osc.stop(now + 1.6);
+      osc2.stop(now + 1.6);
+    }
+
+    playFireworkBoom(intensity = 0.6) {
+      if (!this.ctx || !this.enabled) return;
+      const now = this.ctx.currentTime;
+      // Soft sub-bass thump
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(115, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.35);
+      g.gain.setValueAtTime(0.14 * intensity, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.45);
+
+      // Filtered noise shimmer
+      const len = Math.floor(this.ctx.sampleRate * 0.48);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buf;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.value = 1400 + Math.random() * 900;
+      filt.Q.value = 0.8;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.09 * intensity, now);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
+      noise.connect(filt);
+      filt.connect(ng);
+      ng.connect(this.master);
+      noise.start(now);
+    }
+
+    update(dt, playing) {
+      if (!playing || !this.started || !this.enabled || this.customAudio) return;
+      this.noteTimer -= dt;
+      if (this.noteTimer <= 0) {
+        const beat = 0.46;
+        this.noteTimer = beat;
+        if (this.step % 4 === 0) {
+          const chordIdx = Math.floor(this.step / 4) % this.chords.length;
+          this.playPad(this.chords[chordIdx], beat * 4.4);
+        }
+        const m = this.melody[this.step % this.melody.length];
+        this.playBell(m, this.step % 2 === 0 ? 0.075 : 0.048);
+        this.step++;
+      }
+    }
+  }
+  const sound = new SoundEngine();
+
+  // =========================================================================
+  // 4. WEBGL SETUP & SHADERS (PURE WEBGL1 — 100% MOBILE COMPATIBLE)
+  // =========================================================================
+  const canvas = document.getElementById('glCanvas');
+  const gl = canvas.getContext('webgl', {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    premultipliedAlpha: false,
+    powerPreference: 'high-performance'
+  }) || canvas.getContext('experimental-webgl');
+
+  if (!gl) {
+    alert('当前浏览器暂不支持 WebGL，请使用手机自带浏览器（Safari / Chrome）打开。');
+    return;
+  }
+
+  const VS_SOURCE = `
+    precision mediump float;
+    attribute vec3 a_pos;
+    attribute vec3 a_col;
+    attribute float a_size;
+    attribute float a_alpha;
+    attribute float a_type;
+
+    uniform mat4 u_view;
+    uniform mat4 u_proj;
+    uniform float u_pointScale;
+    uniform float u_maxPointSize;
+    uniform float u_maxHaloSize;
+    uniform float u_dpr;
+    uniform float u_time;
+
+    varying vec3 v_col;
+    varying float v_alpha;
+    varying float v_type;
+    varying float v_twinkle;
+
+    void main() {
+      vec4 viewPos = u_view * vec4(a_pos, 1.0);
+      if (viewPos.z > -0.25 || a_alpha <= 0.004) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        gl_PointSize = 0.0;
+        v_alpha = 0.0;
+        return;
+      }
+      gl_Position = u_proj * viewPos;
+      float dist = max(1.0, -viewPos.z);
+      float ps = a_size * u_pointScale / dist;
+      float maxPs = a_type > 1.5 ? u_maxHaloSize : u_maxPointSize;
+      gl_PointSize = clamp(ps, 1.25 * u_dpr, maxPs);
+      v_col = a_col;
+      v_alpha = a_alpha;
+      v_type = a_type;
+      v_twinkle = 0.84 + 0.16 * sin(u_time * 4.5 + a_pos.x * 1.7 + a_pos.y * 2.3 + a_pos.z * 1.1);
+    }
+  `;
+
+  const FS_SOURCE = `
+    precision mediump float;
+    varying vec3 v_col;
+    varying float v_alpha;
+    varying float v_type;
+    varying float v_twinkle;
+
+    void main() {
+      vec2 uv = gl_PointCoord - 0.5;
+      float r2 = dot(uv, uv) * 4.0;
+      if (r2 > 1.0) discard;
+      float r = sqrt(r2);
+
+      float intensity;
+      vec3 col = v_col;
+
+      if (v_type < 0.5) {
+        // Soft glowing starlight particle
+        float core = exp(-r2 * 5.8);
+        float halo = pow(1.0 - r, 2.15) * 0.62;
+        intensity = (core + halo) * v_twinkle;
+        col = mix(v_col, vec3(1.0, 0.98, 0.94), core * 0.62);
+      } else if (v_type < 1.5) {
+        // Crisp sparkling firework / star with subtle cross flare
+        float core = exp(-r2 * 8.5);
+        float halo = pow(1.0 - r, 2.4) * 0.5;
+        float flare = exp(-abs(uv.x) * 26.0) * exp(-abs(uv.y) * 5.5)
+                    + exp(-abs(uv.y) * 26.0) * exp(-abs(uv.x) * 5.5);
+        intensity = (core + halo + flare * 0.35) * v_twinkle;
+        col = mix(v_col, vec3(1.0, 0.99, 0.96), clamp(core * 0.78 + flare * 0.25, 0.0, 1.0));
+      } else {
+        // Atmospheric aura / lantern glow / moon halo
+        intensity = pow(1.0 - r, 2.9) * 0.42;
+      }
+
+      float a = clamp(intensity * v_alpha, 0.0, 1.0);
+      gl_FragColor = vec4(col * a, a);
+    }
+  `;
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error('Shader error:', gl.getShaderInfoLog(s));
+      return null;
+    }
+    return s;
+  }
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, VS_SOURCE));
+  gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, FS_SOURCE));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const LOC = {
+    pos: gl.getAttribLocation(prog, 'a_pos'),
+    col: gl.getAttribLocation(prog, 'a_col'),
+    size: gl.getAttribLocation(prog, 'a_size'),
+    alpha: gl.getAttribLocation(prog, 'a_alpha'),
+    type: gl.getAttribLocation(prog, 'a_type'),
+    view: gl.getUniformLocation(prog, 'u_view'),
+    proj: gl.getUniformLocation(prog, 'u_proj'),
+    pointScale: gl.getUniformLocation(prog, 'u_pointScale'),
+    maxPointSize: gl.getUniformLocation(prog, 'u_maxPointSize'),
+    maxHaloSize: gl.getUniformLocation(prog, 'u_maxHaloSize'),
+    dpr: gl.getUniformLocation(prog, 'u_dpr'),
+    time: gl.getUniformLocation(prog, 'u_time')
+  };
+
+  // Interleaved vertex buffer: 9 floats per particle [x, y, z, r, g, b, size, alpha, type]
+  const STRIDE = 9;
+  const MAX_PARTICLES = isMobile ? 34000 : 54000;
+  const vertexData = new Float32Array(MAX_PARTICLES * STRIDE);
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, vertexData.byteLength, gl.DYNAMIC_DRAW);
+
+  const BYTES = 4;
+  gl.enableVertexAttribArray(LOC.pos);
+  gl.vertexAttribPointer(LOC.pos, 3, gl.FLOAT, false, STRIDE * BYTES, 0);
+  gl.enableVertexAttribArray(LOC.col);
+  gl.vertexAttribPointer(LOC.col, 3, gl.FLOAT, false, STRIDE * BYTES, 3 * BYTES);
+  gl.enableVertexAttribArray(LOC.size);
+  gl.vertexAttribPointer(LOC.size, 1, gl.FLOAT, false, STRIDE * BYTES, 6 * BYTES);
+  gl.enableVertexAttribArray(LOC.alpha);
+  gl.vertexAttribPointer(LOC.alpha, 1, gl.FLOAT, false, STRIDE * BYTES, 7 * BYTES);
+  gl.enableVertexAttribArray(LOC.type);
+  gl.vertexAttribPointer(LOC.type, 1, gl.FLOAT, false, STRIDE * BYTES, 8 * BYTES);
+
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE); // Pure additive luminous glow
+
+  let pCount = 0;
+  function resetBatch() { pCount = 0; }
+  function pushPoint(x, y, z, r, g, b, size, alpha, type = 0) {
+    if (pCount >= MAX_PARTICLES || alpha <= 0.005) return;
+    const o = pCount * STRIDE;
+    vertexData[o] = x;
+    vertexData[o + 1] = y;
+    vertexData[o + 2] = z;
+    vertexData[o + 3] = r;
+    vertexData[o + 4] = g;
+    vertexData[o + 5] = b;
+    vertexData[o + 6] = size;
+    vertexData[o + 7] = alpha;
+    vertexData[o + 8] = type;
+    pCount++;
+  }
+
+  // =========================================================================
+  // 5. MATRIX MATH & HELPERS
+  // =========================================================================
+  const clamp = (v, lo, hi) => v < lo ? lo : (v > hi ? hi : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const easeOutCubic = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeInOutCubic = t => {
+    t = clamp(t, 0, 1);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  };
+
+  function makePerspective(out, fovY, aspect, near, far) {
+    const f = 1.0 / Math.tan(fovY * 0.5);
+    const nf = 1 / (near - far);
+    out.fill(0);
+    out[0] = f / aspect;
+    out[5] = f;
+    out[10] = (far + near) * nf;
+    out[11] = -1;
+    out[14] = 2 * far * near * nf;
+    return out;
+  }
+
+  function makeLookAt(out, ex, ey, ez, tx, ty, tz, ux, uy, uz) {
+    let zx = ex - tx, zy = ey - ty, zz = ez - tz;
+    let len = Math.hypot(zx, zy, zz) || 1;
+    zx /= len; zy /= len; zz /= len;
+    let xx = uy * zz - uz * zy;
+    let xy = uz * zx - ux * zz;
+    let xz = ux * zy - uy * zx;
+    len = Math.hypot(xx, xy, xz) || 1;
+    xx /= len; xy /= len; xz /= len;
+    const yx = zy * xz - zz * xy;
+    const yy = zz * xx - zx * xz;
+    const yz = zx * xy - zy * xx;
+    out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+    out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+    out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+    out[12] = -(xx * ex + xy * ey + xz * ez);
+    out[13] = -(yx * ex + yy * ey + yz * ez);
+    out[14] = -(zx * ex + zy * ey + zz * ez);
+    out[15] = 1;
+    return out;
+  }
+
+  const projMat = new Float32Array(16);
+  const viewMat = new Float32Array(16);
+
+  let width = 1, height = 1, dpr = 1, aspect = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.85 : 2.0);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    aspect = width / Math.max(1, height);
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Deterministic pseudo-random for stable procedural geometry
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // =========================================================================
+  // 6. PROCEDURAL 3D PARTICLE MODELS & TEXT SAMPLER
+  // =========================================================================
+
+  // 6A. Offscreen 2D canvas -> 3D particle cloud for crisp Chinese & numeric typography
+  const textCanvas = document.createElement('canvas');
+  const textCtx = textCanvas.getContext('2d', { willReadFrequently: true });
+
+  function sampleTextPoints(text, targetCount, scaleX = 1.0, scaleY = 1.0, fontScale = 1.0) {
+    const cw = 720, ch = 220;
+    textCanvas.width = cw;
+    textCanvas.height = ch;
+    textCtx.clearRect(0, 0, cw, ch);
+    textCtx.fillStyle = '#ffffff';
+    textCtx.textAlign = 'center';
+    textCtx.textBaseline = 'middle';
+
+    const len = Math.max(1, text.length);
+    const basePx = Math.min(138, Math.floor((560 / Math.max(len * 0.85, 2.2)) * fontScale));
+    textCtx.font = `700 ${basePx}px "Songti SC", "STSong", "Noto Serif SC", "PingFang SC", "Microsoft YaHei", Georgia, serif`;
+    textCtx.fillText(text, cw / 2, ch / 2 + 4);
+
+    const img = textCtx.getImageData(0, 0, cw, ch).data;
+    const raw = [];
+    const step = isMobile ? 3 : 2;
+    for (let y = 0; y < ch; y += step) {
+      for (let x = 0; x < cw; x += step) {
+        const a = img[(y * cw + x) * 4 + 3];
+        if (a > 90) {
+          raw.push((x - cw * 0.5) / 36 * scaleX, -(y - ch * 0.5) / 36 * scaleY, a / 255);
+        }
+      }
+    }
+
+    const out = new Float32Array(targetCount * 3);
+    const rng = mulberry32(text.length * 997 + 131);
+    const nRaw = raw.length / 3;
+    if (nRaw === 0) return out;
+
+    for (let i = 0; i < targetCount; i++) {
+      const idx = Math.floor(rng() * nRaw) * 3;
+      out[i * 3] = raw[idx] + (rng() - 0.5) * 0.08;
+      out[i * 3 + 1] = raw[idx + 1] + (rng() - 0.5) * 0.08;
+      out[i * 3 + 2] = (rng() - 0.5) * 0.55;
+    }
+    return out;
+  }
+
+  // 6B. Act 1 Morphing Particle Cloud (Heart -> 3 -> 2 -> 1 -> Year)
+  const MORPH_COUNT = isMobile ? 3600 : 5400;
+  function generateHeartPoints(count) {
+    const out = new Float32Array(count * 3);
+    const rng = mulberry32(2027);
+    for (let i = 0; i < count; i++) {
+      const isHalo = i > count * 0.78;
+      const t = rng() * Math.PI * 2;
+      const s = Math.sin(t);
+      const hx = 16 * s * s * s;
+      const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+      const shell = isHalo ? (1.06 + rng() * 0.34) : (0.78 + Math.pow(rng(), 0.38) * 0.28);
+      const scale = 0.28 * shell;
+      const x = hx * scale + (rng() - 0.5) * (isHalo ? 0.55 : 0.16);
+      const y = (hy + 2.2) * scale + (rng() - 0.5) * (isHalo ? 0.55 : 0.16);
+      const z = (Math.sin(t * 3.0) * 0.8 + (rng() - 0.5) * 1.4) * (isHalo ? 1.5 : 0.75);
+      out[i * 3] = x;
+      out[i * 3 + 1] = y;
+      out[i * 3 + 2] = z;
+    }
+    return out;
+  }
+
+  function generateDigitWithRing(digitStr, count) {
+    const digitCount = Math.floor(count * 0.48);
+    const ringCount = count - digitCount;
+    const digitPts = sampleTextPoints(digitStr, digitCount, 1.12, 1.12, 1.25);
+    const out = new Float32Array(count * 3);
+    out.set(digitPts, 0);
+    const rng = mulberry32(digitStr.charCodeAt(0) * 313);
+    for (let i = 0; i < ringCount; i++) {
+      const a = rng() * Math.PI * 2;
+      const r = 4.65 + (rng() - 0.5) * 0.78 + Math.pow(rng(), 3.0) * 1.1;
+      const o = (digitCount + i) * 3;
+      out[o] = Math.cos(a) * r;
+      out[o + 1] = Math.sin(a) * r;
+      out[o + 2] = (rng() - 0.5) * 0.9;
+    }
+    return out;
+  }
+
+  let morphHeart = generateHeartPoints(MORPH_COUNT);
+  let morph3 = generateDigitWithRing('3', MORPH_COUNT);
+  let morph2 = generateDigitWithRing('2', MORPH_COUNT);
+  let morph1 = generateDigitWithRing('1', MORPH_COUNT);
+  let morphYear = sampleTextPoints(CONFIG.year, MORPH_COUNT, 1.15, 1.15, 1.15);
+
+  const SKY_TEXT_COUNT = isMobile ? 3400 : 5200;
+  let skyNamePts = sampleTextPoints(CONFIG.name, SKY_TEXT_COUNT, 1.45, 1.45, 1.05);
+  let skyYearPts = sampleTextPoints(CONFIG.year, SKY_TEXT_COUNT, 1.72, 1.72, 1.15);
+  let skyMsgPts = sampleTextPoints(CONFIG.msg, SKY_TEXT_COUNT, 1.15, 1.15, 0.96);
+
+  function rebuildDynamicTexts() {
+    morphYear = sampleTextPoints(CONFIG.year, MORPH_COUNT, 1.15, 1.15, 1.15);
+    skyNamePts = sampleTextPoints(CONFIG.name, SKY_TEXT_COUNT, 1.45, 1.45, 1.05);
+    skyYearPts = sampleTextPoints(CONFIG.year, SKY_TEXT_COUNT, 1.72, 1.72, 1.15);
+    skyMsgPts = sampleTextPoints(CONFIG.msg, SKY_TEXT_COUNT, 1.15, 1.15, 0.96);
+    document.title = `一起跨年 · ${CONFIG.year}`;
+    document.getElementById('coverTitle').textContent = `一起跨年 · ${CONFIG.year}`;
+    updateCodeBackdrop();
+  }
+
+  // Per-particle random offsets for smooth morph swirls
+  const morphSeeds = new Float32Array(MORPH_COUNT * 3);
+  {
+    const rng = mulberry32(888);
+    for (let i = 0; i < MORPH_COUNT * 3; i++) morphSeeds[i] = rng();
+  }
+
+  // 6C. Ambient Starfield
+  const STAR_COUNT = isMobile ? 900 : 1600;
+  const stars = [];
+  {
+    const rng = mulberry32(42);
+    for (let i = 0; i < STAR_COUNT; i++) {
+      const theta = rng() * Math.PI * 2;
+      const phi = Math.acos(1 - rng() * 1.15);
+      const rad = 110 + rng() * 90;
+      const tint = rng();
+      stars.push({
+        x: Math.sin(phi) * Math.cos(theta) * rad,
+        y: Math.abs(Math.cos(phi)) * rad * 0.8 + 4,
+        z: -40 + Math.sin(phi) * Math.sin(theta) * rad,
+        r: tint < 0.35 ? 0.72 : 1.0,
+        g: tint < 0.35 ? 0.88 : (tint < 0.7 ? 0.95 : 0.85),
+        b: tint < 0.7 ? 1.0 : 0.72,
+        s: 1.6 + rng() * 3.0,
+        a: 0.25 + rng() * 0.65
+      });
+    }
+  }
+
+  // 6D. Glowing Full Moon (Fibonacci Sphere)
+  const MOON_COUNT = isMobile ? 650 : 1100;
+  const moonPts = [];
+  {
+    const rng = mulberry32(1999);
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < MOON_COUNT; i++) {
+      const y = 1 - (i / (MOON_COUNT - 1)) * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y));
+      const th = golden * i;
+      const x = Math.cos(th) * r;
+      const z = Math.sin(th) * r;
+      // Subtle lunar maria pattern
+      const maria = Math.sin(x * 3.2 + y * 2.1) * Math.cos(z * 2.8 - y * 1.7);
+      const bright = maria > 0.25 ? 0.68 : 1.0;
+      const rim = Math.pow(1 - Math.abs(z), 1.4);
+      moonPts.push({
+        x, y, z,
+        r: 0.96 * bright + rim * 0.12,
+        g: 0.92 * bright + rim * 0.12,
+        b: 0.84 * bright + rim * 0.18,
+        s: 2.2 + rng() * 2.4 + rim * 1.6
+      });
+    }
+  }
+
+  // 6E. Ancient Chinese River Town + Pavilions + Lanterns + Glowing Arched Bridge (Act 2)
+  const townPts = [];
+  {
+    const rng = mulberry32(7777);
+    function addLine(x1, y1, z1, x2, y2, z2, n, r, g, b, size, reflect = true) {
+      for (let i = 0; i <= n; i++) {
+        const t = i / Math.max(1, n);
+        const x = lerp(x1, x2, t);
+        const y = lerp(y1, y2, t);
+        const z = lerp(z1, z2, t);
+        townPts.push({ x, y, z, r, g, b, s: size, a: 0.88, ref: reflect });
+      }
+    }
+
+    // Build traditional upturned Chinese pavilions along both banks
+    const bankZPositions = [-16, -32, -48, -64, -84, -102, -118];
+    for (const side of [-1, 1]) {
+      bankZPositions.forEach((bz, idx) => {
+        const baseX = side * (16.5 + (idx % 2) * 2.6);
+        const tiers = (idx % 3 === 1) ? 3 : 2;
+        const w = 5.4 + (idx % 2) * 1.4;
+        const d = 6.2;
+
+        // Warm waterfront embankment glow
+        addLine(baseX - side * 2.2, 0.4, bz - d * 0.65, baseX - side * 2.2, 0.4, bz + d * 0.65, 10, 0.98, 0.68, 0.25, 2.8, true);
+
+        for (let tier = 0; tier < tiers; tier++) {
+          const y0 = 0.6 + tier * 3.8;
+          const yRoof = y0 + 3.1;
+          const shrink = 1 - tier * 0.16;
+          const tw = w * shrink;
+          const td = d * shrink;
+          const cx = baseX + side * (tw * 0.42);
+
+          // Glowing crimson pillars & golden lattice facade facing the river
+          const faceX = cx - side * tw * 0.5;
+          for (let p = -1; p <= 1; p++) {
+            addLine(faceX, y0, bz + p * td * 0.42, faceX, yRoof - 0.3, bz + p * td * 0.42, 6, 0.95, 0.24, 0.14, 2.5, true);
+          }
+          // Warm interior window glow dots
+          for (let k = 0; k < 14; k++) {
+            townPts.push({
+              x: faceX + side * 0.2,
+              y: y0 + 0.7 + rng() * 1.9,
+              z: bz + (rng() - 0.5) * td * 0.75,
+              r: 1.0, g: 0.72 + rng() * 0.2, b: 0.22,
+              s: 3.1 + rng() * 2.2, a: 0.78, ref: true
+            });
+          }
+
+          // Curved upturned Chinese eaves (飞檐) - golden trim + deep cyan-blue tiled roof
+          const eaveOut = 1.45;
+          const eavePts = 14;
+          for (let i = 0; i <= eavePts; i++) {
+            const u = (i / eavePts) * 2 - 1; // -1..1 along Z
+            const zPos = bz + u * (td * 0.5 + eaveOut);
+            const curveUp = Math.pow(Math.abs(u), 2.2) * 1.15;
+            // Golden front eave edge
+            townPts.push({
+              x: faceX - side * eaveOut,
+              y: yRoof + curveUp,
+              z: zPos,
+              r: 1.0, g: 0.80, b: 0.28,
+              s: 3.2, a: 0.95, ref: true
+            });
+            // Blue-cyan sloping roof tiles rising toward ridge
+            for (let row = 1; row <= 3; row++) {
+              const frac = row / 3.5;
+              townPts.push({
+                x: lerp(faceX - side * eaveOut, cx, frac),
+                y: yRoof + curveUp * (1 - frac * 0.65) + frac * 1.65,
+                z: lerp(zPos, bz + u * td * 0.35, frac),
+                r: 0.16, g: 0.56 + frac * 0.2, b: 1.0,
+                s: 2.5, a: 0.72, ref: false
+              });
+            }
+          }
+          // Golden roof ridge
+          addLine(cx, yRoof + 1.75, bz - td * 0.38, cx, yRoof + 1.75, bz + td * 0.38, 8, 1.0, 0.84, 0.34, 3.0, false);
+
+          // Glowing Red Lanterns hanging from eaves corners
+          for (const lz of [-td * 0.48 - 0.8, 0, td * 0.48 + 0.8]) {
+            townPts.push({
+              x: faceX - side * (eaveOut * 0.85),
+              y: yRoof - 0.55,
+              z: bz + lz,
+              r: 1.0, g: 0.22, b: 0.08,
+              s: 6.2, a: 0.95, ref: true
+            });
+            townPts.push({
+              x: faceX - side * (eaveOut * 0.85),
+              y: yRoof - 0.55,
+              z: bz + lz,
+              r: 1.0, g: 0.68, b: 0.22,
+              s: 12.0, a: 0.28, ref: false, type: 2
+            });
+          }
+        }
+      });
+    }
+
+    // Glowing Arched Stone Bridge (金光拱桥) spanning the river at z = -72
+    const bridgeZ = -72;
+    const archR = 14.5;
+    const archSegs = 64;
+    for (let i = 0; i <= archSegs; i++) {
+      const a = (i / archSegs) * Math.PI;
+      const ax = Math.cos(a) * archR;
+      const ay = Math.sin(a) * (archR * 0.68);
+      // Inner golden arch ring (front & back face)
+      for (const dz of [-1.6, 1.6]) {
+        townPts.push({ x: ax, y: ay, z: bridgeZ + dz, r: 1.0, g: 0.82, b: 0.35, s: 3.6, a: 0.96, ref: true });
+      }
+      // Upper bridge deck curved balustrade
+      const deckY = Math.sin(a) * (archR * 0.78) + 1.6;
+      townPts.push({ x: ax * 1.15, y: deckY, z: bridgeZ - 1.8, r: 1.0, g: 0.74, b: 0.28, s: 3.0, a: 0.88, ref: true });
+      townPts.push({ x: ax * 1.15, y: deckY, z: bridgeZ + 1.8, r: 1.0, g: 0.74, b: 0.28, s: 3.0, a: 0.88, ref: true });
+      // Bridge lanterns every few steps
+      if (i % 5 === 0) {
+        townPts.push({ x: ax * 1.15, y: deckY + 0.95, z: bridgeZ + 1.8, r: 1.0, g: 0.38, b: 0.14, s: 5.5, a: 0.92, ref: true });
+      }
+      // Blue-silver masonry fill between arch and deck
+      if (i % 2 === 0) {
+        townPts.push({ x: ax * 1.06, y: (ay + deckY) * 0.5, z: bridgeZ + 1.4, r: 0.32, g: 0.62, b: 1.0, s: 2.3, a: 0.55, ref: false });
+      }
+    }
+  }
+
+  // Shimmering River Surface Particles
+  const RIVER_COUNT = isMobile ? 1800 : 3200;
+  const riverPts = [];
+  {
+    const rng = mulberry32(31415);
+    for (let i = 0; i < RIVER_COUNT; i++) {
+      const x = (rng() - 0.5) * 34;
+      const z = -rng() * 135 + 10;
+      const edge = Math.abs(x) / 17;
+      riverPts.push({
+        x, z,
+        phase: rng() * Math.PI * 2,
+        warm: edge > 0.68 ? 1 : 0,
+        s: 1.8 + rng() * 2.4
+      });
+    }
+  }
+
+  // 6F. 3D Particle Golden Koi Fish (金红火焰锦鲤)
+  const KOI_COUNT = isMobile ? 1400 : 2400;
+  const koiModel = [];
+  {
+    const rng = mulberry32(5555);
+    for (let i = 0; i < KOI_COUNT; i++) {
+      const p = i / KOI_COUNT;
+      let u, x, y, isFin = 0;
+      if (p < 0.54) {
+        // Fusiform koi body (u: 0=nose -> 1=tail base)
+        u = rng();
+        const radius = Math.sin(Math.pow(u, 0.72) * Math.PI) * 1.15;
+        const ang = rng() * Math.PI * 2;
+        x = Math.cos(ang) * radius * 0.72;
+        y = Math.sin(ang) * radius * 0.96;
+      } else if (p < 0.86) {
+        // Flowing translucent flame-gold veil tail (u: 0.96 -> 1.95)
+        u = 0.96 + rng() * 0.98;
+        const spread = (u - 0.92) * 1.45;
+        const lobe = rng() < 0.5 ? 1 : -1;
+        y = lobe * (0.25 + rng() * 0.85) * spread;
+        x = (rng() - 0.5) * 0.32 * spread;
+        isFin = 1;
+      } else {
+        // Sweeping pectoral & dorsal fins
+        const finType = rng();
+        if (finType < 0.65) {
+          const side = rng() < 0.5 ? 1 : -1;
+          const ft = rng();
+          u = 0.25 + ft * 0.38;
+          x = side * (0.5 + ft * 1.45);
+          y = -0.25 - ft * 0.35 + (rng() - 0.5) * 0.25;
+        } else {
+          const ft = rng();
+          u = 0.32 + ft * 0.42;
+          x = (rng() - 0.5) * 0.14;
+          y = 0.7 + Math.sin(ft * Math.PI) * 0.75;
+        }
+        isFin = 1;
+      }
+      koiModel.push({
+        u, x, y, isFin,
+        r: 1.0,
+        g: isFin ? (0.42 + rng() * 0.45) : (0.56 + rng() * 0.36),
+        b: isFin ? (0.08 + rng() * 0.18) : (0.12 + rng() * 0.16),
+        s: isFin ? (2.2 + rng() * 2.4) : (2.6 + rng() * 2.4)
+      });
+    }
+  }
+
+  // 6G. 3D Particle Whale Model (used for Hero Cyan Whale & Companion Golden Whale)
+  const WHALE_COUNT = isMobile ? 3200 : 5200;
+  const whaleModel = [];
+  {
+    const rng = mulberry32(9001);
+    for (let i = 0; i < WHALE_COUNT; i++) {
+      const p = i / WHALE_COUNT;
+      let u, x, y, part = 0; // 0=body, 1=flipper, 2=fluke, 3=streamline, 4=eye
+      if (i < 24) {
+        // Warm glowing golden eyes on both sides
+        const side = i < 12 ? 1 : -1;
+        u = 0.18 + (rng() - 0.5) * 0.015;
+        x = side * (1.28 + (rng() - 0.5) * 0.08);
+        y = -0.05 + (rng() - 0.5) * 0.08;
+        part = 4;
+      } else if (p < 0.62) {
+        // Main humpback body profile (u: 0=snout .. 1.0=tail peduncle)
+        u = rng();
+        // Smooth organic whale cross-section radius
+        let rx, ry;
+        if (u < 0.28) {
+          const t = u / 0.28;
+          rx = Math.pow(t, 0.55) * 1.55;
+          ry = Math.pow(t, 0.52) * 1.38;
+        } else {
+          const t = (u - 0.28) / 0.72;
+          rx = 1.55 * Math.pow(1 - t, 1.38) + 0.14;
+          ry = 1.38 * Math.pow(1 - t, 1.25) + 0.16;
+        }
+        // Organize half onto luminous longitudinal streamline ribs (like the video!)
+        const isRib = rng() < 0.55;
+        const ang = isRib ? (Math.floor(rng() * 18) / 18) * Math.PI * 2 + (rng() - 0.5) * 0.05 : rng() * Math.PI * 2;
+        const bellyFlat = Math.sin(ang) < 0 ? 0.85 : 1.0;
+        const backArch = Math.sin(u * Math.PI) * 0.35;
+        x = Math.cos(ang) * rx;
+        y = Math.sin(ang) * ry * bellyFlat + backArch;
+        part = isRib ? 3 : 0;
+      } else if (p < 0.80) {
+        // Long graceful humpback pectoral flippers
+        const side = rng() < 0.5 ? 1 : -1;
+        const ft = rng(); // 0=shoulder -> 1=tip
+        const chord = (rng() - 0.5) * (1.0 - ft * 0.65) * 0.95;
+        u = 0.26 + ft * 0.24 + chord * 0.08;
+        x = side * (1.2 + ft * 3.85);
+        y = -0.35 - ft * 0.55 + Math.sin(ft * Math.PI) * 0.22 + (rng() - 0.5) * 0.12;
+        part = 1;
+      } else {
+        // Broad scalloped horizontal tail fluke
+        const side = rng() < 0.5 ? 1 : -1;
+        const ft = rng(); // 0=center -> 1=tip
+        const notch = Math.sin(ft * Math.PI) * 0.12;
+        const sweep = ft * 0.15;
+        const chord = (rng() - 0.5) * (0.14 * (1 - ft * 0.55));
+        u = 0.97 + sweep + chord - notch * 0.4;
+        x = side * (0.12 + ft * 2.85);
+        y = (rng() - 0.5) * 0.14 + Math.sin(ft * Math.PI) * 0.18;
+        part = 2;
+      }
+
+      whaleModel.push({
+        u, x, y, part,
+        shade: rng(),
+        s: part === 4 ? 4.4 : (part === 3 ? 2.5 : (2.1 + rng() * 2.2))
+      });
+    }
+  }
+
+  // 6H. 3D Neon Lotus Flower (Act 5)
+  const LOTUS_COUNT = isMobile ? 2800 : 4600;
+  const lotusModel = [];
+  {
+    const rng = mulberry32(2468);
+    const layers = [
+      { petals: 8, radius: 5.2, baseTilt: 0.35, openTilt: 0.72, count: Math.floor(LOTUS_COUNT * 0.28) },
+      { petals: 10, radius: 7.4, baseTilt: 0.55, openTilt: 1.05, count: Math.floor(LOTUS_COUNT * 0.34) },
+      { petals: 12, radius: 9.6, baseTilt: 0.75, openTilt: 1.32, count: Math.floor(LOTUS_COUNT * 0.32) }
+    ];
+    layers.forEach((L, layerIdx) => {
+      for (let i = 0; i < L.count; i++) {
+        const pi = Math.floor(rng() * L.petals);
+        const angle = (pi / L.petals) * Math.PI * 2 + layerIdx * 0.28;
+        const u = rng(); // 0=base -> 1=tip
+        const isEdge = rng() < 0.58;
+        const v = isEdge ? (rng() < 0.5 ? -1 : 1) * (0.88 + rng() * 0.12) : (rng() * 2 - 1);
+        const halfW = Math.sin(Math.pow(u, 0.75) * Math.PI) * (L.radius * 0.29);
+        const cup = (1 - v * v) * Math.sin(u * Math.PI) * 0.65;
+        lotusModel.push({
+          angle, u, v, halfW, cup,
+          radius: L.radius,
+          baseTilt: L.baseTilt,
+          openTilt: L.openTilt,
+          isEdge,
+          layerIdx,
+          isCore: 0
+        });
+      }
+    });
+    // Golden glowing stamen core
+    const coreCount = LOTUS_COUNT - lotusModel.length;
+    for (let i = 0; i < coreCount; i++) {
+      const a = rng() * Math.PI * 2;
+      const r = Math.pow(rng(), 0.6) * 2.1;
+      lotusModel.push({
+        angle: a, u: r, v: 0.6 + rng() * 1.6,
+        isCore: 1
+      });
+    }
+  }
+
+  // =========================================================================
+  // 7. DYNAMIC 3D FIREWORKS & STARDUST TRAIL ENGINE
+  // =========================================================================
+  const MAX_FW = isMobile ? 5500 : 9500;
+  const fwX = new Float32Array(MAX_FW);
+  const fwY = new Float32Array(MAX_FW);
+  const fwZ = new Float32Array(MAX_FW);
+  const fwVX = new Float32Array(MAX_FW);
+  const fwVY = new Float32Array(MAX_FW);
+  const fwVZ = new Float32Array(MAX_FW);
+  const fwR = new Float32Array(MAX_FW);
+  const fwG = new Float32Array(MAX_FW);
+  const fwB = new Float32Array(MAX_FW);
+  const fwLife = new Float32Array(MAX_FW);
+  const fwMaxLife = new Float32Array(MAX_FW);
+  const fwSize = new Float32Array(MAX_FW);
+  const fwDrag = new Float32Array(MAX_FW);
+  const fwGrav = new Float32Array(MAX_FW);
+  const fwType = new Uint8Array(MAX_FW);
+  let fwCursor = 0;
+
+  const FW_PALETTES = [
+    [[1.0, 0.84, 0.34], [1.0, 0.56, 0.16]], // Golden willow
+    [[1.0, 0.25, 0.68], [0.75, 0.38, 1.0]], // Magenta violet
+    [[0.26, 0.88, 1.0], [0.58, 0.96, 1.0]], // Electric cyan
+    [[1.0, 0.38, 0.36], [1.0, 0.82, 0.42]], // Crimson gold
+    [[0.46, 1.0, 0.72], [0.24, 0.82, 1.0]], // Emerald aqua
+    [[0.92, 0.42, 1.0], [1.0, 0.78, 0.42]]  // Orchid gold
+  ];
+
+  function spawnSpark(x, y, z, vx, vy, vz, r, g, b, life, size, drag, grav, type) {
+    const i = fwCursor;
+    fwCursor = (fwCursor + 1) % MAX_FW;
+    fwX[i] = x; fwY[i] = y; fwZ[i] = z;
+    fwVX[i] = vx; fwVY[i] = vy; fwVZ[i] = vz;
+    fwR[i] = r; fwG[i] = g; fwB[i] = b;
+    fwLife[i] = life; fwMaxLife[i] = life;
+    fwSize[i] = size; fwDrag[i] = drag; fwGrav[i] = grav;
+    fwType[i] = type;
+  }
+
+  function spawnFireworkBurst(cx, cy, cz, scale = 1.0, palIdx = -1, withSound = true) {
+    const pal = FW_PALETTES[palIdx >= 0 ? (palIdx % FW_PALETTES.length) : Math.floor(Math.random() * FW_PALETTES.length)];
+    const style = Math.random();
+    const count = Math.floor((isMobile ? 120 : 210) * scale);
+    const speedBase = (10.5 + Math.random() * 5.5) * scale;
+    const isWillow = style < 0.35;
+    const isDouble = style >= 0.35 && style < 0.72;
+
+    if (withSound) sound.playFireworkBoom(clamp(scale * 0.55, 0.25, 0.85));
+
+    // Bright flash core
+    spawnSpark(cx, cy, cz, 0, 0, 0, pal[0][0], pal[0][1], pal[0][2], 0.32, 34 * scale, 0.9, 0, 2);
+
+    for (let i = 0; i < count; i++) {
+      // Uniform sphere direction
+      const u = Math.random() * 2 - 1;
+      const th = Math.random() * Math.PI * 2;
+      const rr = Math.sqrt(Math.max(0, 1 - u * u));
+      let dx = rr * Math.cos(th);
+      let dy = u;
+      let dz = rr * Math.sin(th);
+
+      const isInner = isDouble && i < count * 0.36;
+      const c = isInner ? pal[1] : pal[0];
+      const spd = speedBase * (isInner ? 0.52 : (0.76 + Math.random() * 0.34));
+      const life = (isWillow ? 2.5 : 1.75) + Math.random() * 0.85;
+      const drag = isWillow ? 0.962 : 0.955;
+      const grav = isWillow ? 4.4 : 2.9;
+
+      spawnSpark(
+        cx, cy, cz,
+        dx * spd, dy * spd, dz * spd,
+        c[0], c[1], c[2],
+        life, (isWillow ? 3.2 : 3.8) + Math.random() * 2.2,
+        drag, grav, 1
+      );
+    }
+  }
+
+  function updateFireworks(dt) {
+    const dt60 = dt * 60;
+    for (let i = 0; i < MAX_FW; i++) {
+      if (fwLife[i] <= 0) continue;
+      fwLife[i] -= dt;
+      if (fwLife[i] <= 0) continue;
+      const d = Math.pow(fwDrag[i], dt60);
+      fwVX[i] *= d;
+      fwVY[i] = fwVY[i] * d - fwGrav[i] * dt;
+      fwVZ[i] *= d;
+      fwX[i] += fwVX[i] * dt;
+      fwY[i] += fwVY[i] * dt;
+      fwZ[i] += fwVZ[i] * dt;
+    }
+  }
+
+  // =========================================================================
+  // 8. INTERACTION (DRAG CAMERA PARALLAX + TAP TO LAUNCH FIREWORK)
+  // =========================================================================
+  let dragOffsetYaw = 0, dragOffsetPitch = 0;
+  let targetYaw = 0, targetPitch = 0;
+  let isDragging = false, ptrDownX = 0, ptrDownY = 0, ptrMoved = 0;
+
+  canvas.addEventListener('pointerdown', e => {
+    isDragging = true;
+    ptrDownX = e.clientX;
+    ptrDownY = e.clientY;
+    ptrMoved = 0;
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!isDragging) return;
+    const dx = e.clientX - ptrDownX;
+    const dy = e.clientY - ptrDownY;
+    ptrMoved += Math.abs(dx) + Math.abs(dy);
+    ptrDownX = e.clientX;
+    ptrDownY = e.clientY;
+    targetYaw = clamp(targetYaw + dx * 0.0032, -0.55, 0.55);
+    targetPitch = clamp(targetPitch + dy * 0.0024, -0.32, 0.32);
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (!isDragging) return;
+    isDragging = false;
+    // Short tap -> launch custom interactive firework at tapped sky direction!
+    if (ptrMoved < 14 && showStarted) {
+      const nx = (e.clientX / width) * 2 - 1;
+      const ny = 1 - (e.clientY / height) * 2;
+      const fx = camTarget[0] + nx * 24;
+      const fy = Math.max(4, camTarget[1] + ny * 15 + 3);
+      const fz = camTarget[2] - 18 - Math.random() * 14;
+      spawnFireworkBurst(fx, fy, fz, 1.05, -1, true);
+    }
+  });
+
+  // =========================================================================
+  // 9. SHOW TIMELINE & CINEMATIC RENDERERS
+  // =========================================================================
+  const SHOW_DURATION = 38.0;
+  let showTime = 0;
+  let showStarted = false;
+
+  const camPos = [0, 0, 22];
+  const camTarget = [0, 0, 0];
+
+  const sceneLabelEl = document.getElementById('sceneLabel');
+  const timeLabelEl = document.getElementById('timeLabel');
+  const progressFillEl = document.getElementById('progressFill');
+
+  function formatSec(s) {
+    const sec = Math.max(0, Math.floor(s));
+    const m = Math.floor(sec / 60);
+    const r = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function getSceneTitle(t) {
+    if (t < 7.2) return '第一幕 · 星尘倒计时';
+    if (t < 15.0) return '第二幕 · 古镇灯火与金鲤';
+    if (t < 22.5) return '第三幕 · 星辰巨鲸跃海';
+    if (t < 27.5) return `第四幕 · ${CONFIG.name} · ${CONFIG.year}`;
+    if (t < 31.8) return '第五幕 · 霓虹莲华绽放';
+    return '第六幕 · 双鲸烟花之约';
+  }
+
+  // Helper: Draw a 3D animated whale at (wx, wy, wz) facing yaw/pitch
+  function drawWhale(wx, wy, wz, yaw, pitch, scale, time, isGold, alpha, withReflection = false) {
+    if (alpha <= 0.01) return;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+    for (let i = 0; i < whaleModel.length; i++) {
+      const m = whaleModel[i];
+      // Travelling vertical cetacean swimming undulation
+      const wave = Math.sin(m.u * 5.2 - time * 4.4) * (0.14 + m.u * m.u * 0.92);
+      const localX = m.x * scale;
+      const localY = (m.y + wave) * scale;
+      const localZ = (0.45 - m.u) * 11.8 * scale; // Nose forward (+Z in local), tail back (-Z)
+
+      // Rotate by pitch (X) then yaw (Y)
+      const py = localY * cp - localZ * sp;
+      const pz = localY * sp + localZ * cp;
+      const rx = localX * cy + pz * sy;
+      const rz = -localX * sy + pz * cy;
+
+      const x = wx + rx;
+      const y = wy + py;
+      const z = wz + rz;
+
+      let r, g, b;
+      if (m.part === 4) {
+        r = 1.0; g = 0.85; b = 0.32; // Golden eye
+      } else if (isGold) {
+        const glow = m.part === 3 ? 1.0 : 0.85;
+        r = 1.0 * glow;
+        g = (0.58 + m.shade * 0.32) * glow;
+        b = (0.14 + (1 - m.u) * 0.22) * glow;
+      } else {
+        const isEdge = m.part === 3 || m.part === 2;
+        r = isEdge ? 0.36 : 0.14;
+        g = isEdge ? (0.86 + m.shade * 0.14) : (0.64 + m.shade * 0.25);
+        b = 1.0;
+      }
+
+      pushPoint(x, y, z, r, g, b, m.s * scale, alpha * (m.part === 3 ? 0.92 : 0.68), m.part === 4 ? 1 : 0);
+
+      if (withReflection && y > 0.2 && (i & 3) === 0) {
+        pushPoint(
+          x + Math.sin(time * 5 + z * 0.4) * 0.18,
+          -y * 0.85,
+          z,
+          r * 0.6, g * 0.65, b * 0.75,
+          m.s * scale * 0.95, alpha * 0.34, 0
+        );
+      }
+    }
+
+    // Emit stardust trail from whale tail & flipper tips
+    if (emitTrailNow) {
+      const tailLocalZ = -0.68 * 11.8 * scale;
+      const tailWave = Math.sin(5.2 - time * 4.4) * 1.05 * scale;
+      const ty = tailWave * cp - tailLocalZ * sp;
+      const tz = tailWave * sp + tailLocalZ * cp;
+      for (let k = 0; k < 3; k++) {
+        const tx = (Math.random() - 0.5) * 3.8 * scale;
+        const rx = tx * cy + tz * sy;
+        const rz = -tx * sy + tz * cy;
+        spawnSpark(
+          wx + rx, wy + ty, wz + rz,
+          (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.8,
+          isGold ? 1.0 : 0.45, isGold ? 0.76 : 0.92, isGold ? 0.28 : 1.0,
+          1.4 + Math.random() * 0.8, 2.4 + Math.random() * 1.8, 0.97, 0.12, 0
+        );
+      }
+    }
+  }
+
+  // Helper: Draw Full Moon
+  function drawMoon(mx, my, mz, radius, alpha, time) {
+    if (alpha <= 0.01) return;
+    // Soft glowing atmospheric halo
+    pushPoint(mx, my, mz - 1.5, 0.78, 0.86, 1.0, radius * 16.5, alpha * 0.38, 2);
+    const spin = time * 0.08;
+    const cs = Math.cos(spin), ss = Math.sin(spin);
+    for (let i = 0; i < moonPts.length; i++) {
+      const m = moonPts[i];
+      const rx = m.x * cs + m.z * ss;
+      const rz = -m.x * ss + m.z * cs;
+      pushPoint(mx + rx * radius, my + m.y * radius, mz + rz * radius, m.r, m.g, m.b, m.s, alpha * 0.78, 0);
+    }
+  }
+
+  // Helper: Draw Act 1 Morphing Particles + Bottom Silk Waves
+  function renderAct1(t, alpha) {
+    if (alpha <= 0.01) return;
+    // Phases:
+    // 0.0 - 2.0: Heart
+    // 2.0 - 3.3: "3" + Ring
+    // 3.3 - 4.5: "2" + Ring
+    // 4.5 - 5.6: "1" + Ring
+    // 5.6 - 7.2: "2027"
+    let fromArr = morphHeart, toArr = morphHeart, k = 0;
+    let tint = 0; // 0=silver white, 1=golden pink
+    if (t < 1.85) {
+      fromArr = morphHeart; toArr = morphHeart; k = 0;
+    } else if (t < 3.05) {
+      fromArr = morphHeart; toArr = morph3; k = easeInOutCubic((t - 1.85) / 0.82);
+    } else if (t < 4.25) {
+      fromArr = morph3; toArr = morph2; k = easeInOutCubic((t - 3.05) / 0.78);
+    } else if (t < 5.45) {
+      fromArr = morph2; toArr = morph1; k = easeInOutCubic((t - 4.25) / 0.78);
+    } else {
+      fromArr = morph1; toArr = morphYear; k = easeInOutCubic((t - 5.45) / 0.85);
+      tint = k;
+    }
+
+    const burstOut = smoothstep(6.75, 7.45, t);
+    const rotY = Math.sin(t * 0.85) * 0.16;
+    const cy = Math.cos(rotY), sy = Math.sin(rotY);
+    const mobileFit = aspect < 0.85 ? 0.78 : 1.0;
+
+    for (let i = 0; i < MORPH_COUNT; i++) {
+      const o = i * 3;
+      const sx = morphSeeds[o], sySeed = morphSeeds[o + 1], szSeed = morphSeeds[o + 2];
+      // Swirl displacement mid-morph
+      const midSwirl = Math.sin(k * Math.PI) * 2.1;
+      const ang = sx * Math.PI * 2 + t * 2.2;
+      let x = lerp(fromArr[o], toArr[o], k) + Math.cos(ang) * midSwirl * (0.4 + sySeed);
+      let y = lerp(fromArr[o + 1], toArr[o + 1], k) + Math.sin(ang) * midSwirl * (0.4 + szSeed);
+      let z = lerp(fromArr[o + 2], toArr[o + 2], k) + (szSeed - 0.5) * midSwirl * 2.2;
+
+      if (burstOut > 0) {
+        x += (sx - 0.5) * burstOut * 28;
+        y += (sySeed - 0.5) * burstOut * 20;
+        z += (szSeed - 0.3) * burstOut * 26;
+      }
+
+      const rx = (x * cy + z * sy) * mobileFit;
+      const rz = (-x * sy + z * cy) * mobileFit;
+      const ry = y * mobileFit + 0.6;
+
+      const r = lerp(0.88 + sx * 0.12, 1.0, tint);
+      const g = lerp(0.92 + sySeed * 0.08, 0.78 + sx * 0.18, tint);
+      const b = lerp(1.0, 0.56 + sySeed * 0.35, tint);
+      const sz = (1.8 + szSeed * 2.5) * (1 + tint * 0.2);
+
+      pushPoint(rx, ry, rz, r, g, b, sz, alpha * (1 - burstOut * 0.9), szSeed > 0.82 ? 1 : 0);
+    }
+
+    // Silky luminous flowing waves across the bottom (matches frames 00:01 - 00:03)
+    const waveLines = isMobile ? 7 : 11;
+    const ptsPerWave = isMobile ? 54 : 80;
+    for (let w = 0; w < waveLines; w++) {
+      const wf = w / waveLines;
+      for (let i = 0; i < ptsPerWave; i++) {
+        const u = (i / (ptsPerWave - 1)) * 2 - 1;
+        const x = u * 16.5;
+        const y = -6.8 + Math.sin(u * 4.2 + t * 1.8 + wf * 5.2) * 1.05
+                + Math.cos(u * 2.5 - t * 1.3 + wf * 3.1) * 0.65
+                + (wf - 0.5) * 1.8;
+        const z = -1.5 + Math.sin(u * 3.0 + wf * 4.0) * 1.8;
+        pushPoint(x, y, z, 0.78, 0.88, 1.0, 1.7 + wf * 0.9, alpha * (1 - burstOut) * (0.28 + 0.22 * (1 - Math.abs(u))), 0);
+      }
+    }
+  }
+
+  // Helper: Draw Act 2 Ancient Chinese Waterfront Town + River + Golden Koi
+  function renderAct2(t, alpha) {
+    if (alpha <= 0.01) return;
+    const localT = clamp((t - 6.8) / 8.2, 0, 1);
+
+    // Shimmering dark blue river surface
+    for (let i = 0; i < riverPts.length; i++) {
+      const rp = riverPts[i];
+      const ripple = Math.sin(rp.z * 0.28 + t * 3.6 + rp.phase) * 0.12;
+      const r = rp.warm ? 0.85 : 0.14;
+      const g = rp.warm ? 0.48 : 0.34;
+      const b = rp.warm ? 0.24 : 0.88;
+      pushPoint(rp.x, ripple - 0.1, rp.z, r, g, b, rp.s, alpha * 0.46, 0);
+    }
+
+    // Pavilions, lanterns, arched bridge + water reflections
+    for (let i = 0; i < townPts.length; i++) {
+      const tp = townPts[i];
+      pushPoint(tp.x, tp.y, tp.z, tp.r, tp.g, tp.b, tp.s, tp.a * alpha, tp.type || 0);
+      if (tp.ref && (!isMobile || (i & 1) === 0)) {
+        const wob = Math.sin(t * 4.8 + tp.y * 0.9 + tp.z * 0.4) * 0.22;
+        pushPoint(tp.x + wob, -tp.y * 0.68 - 0.15, tp.z, tp.r * 0.72, tp.g * 0.62, tp.b * 0.68, tp.s * 1.15, tp.a * alpha * 0.34, 0);
+      }
+    }
+
+    // Golden Koi swimming forward down the river and leaping through the glowing arched bridge!
+    const koiZ = lerp(-4, -84, easeInOutCubic(localT));
+    const koiX = Math.sin(localT * Math.PI * 2.5) * 4.2;
+    const bridgeLeap = Math.exp(-Math.pow((localT - 0.78) / 0.14, 2)) * 5.4;
+    const koiY = 2.6 + Math.sin(localT * Math.PI * 4.0) * 0.9 + bridgeLeap;
+    const koiYaw = Math.cos(localT * Math.PI * 2.5) * 0.36;
+    const koiPitch = (localT > 0.66 && localT < 0.88) ? Math.cos((localT - 0.78) * 14) * 0.35 : 0.06;
+    const koiScale = 1.75;
+
+    const cy = Math.cos(koiYaw), sy = Math.sin(koiYaw);
+    const cp = Math.cos(koiPitch), sp = Math.sin(koiPitch);
+
+    for (let i = 0; i < koiModel.length; i++) {
+      const km = koiModel[i];
+      const swimAmp = 0.08 + km.u * km.u * 0.62;
+      const sway = Math.sin(km.u * 6.5 - t * 9.5) * swimAmp;
+      const lx = (km.x + sway) * koiScale;
+      const ly = km.y * koiScale;
+      const lz = (km.u - 0.35) * 4.8 * koiScale; // Nose toward -Z, tail trailing toward +Z
+
+      const py = ly * cp - lz * sp;
+      const pz = ly * sp + lz * cp;
+      const rx = lx * cy + pz * sy;
+      const rz = -lx * sy + pz * cy;
+
+      const x = koiX + rx;
+      const y = koiY + py;
+      const z = koiZ + rz;
+
+      pushPoint(x, y, z, km.r, km.g, km.b, km.s, alpha * (km.isFin ? 0.72 : 0.92), km.isFin ? 0 : 1);
+      if ((i & 3) === 0) {
+        pushPoint(x, -y * 0.62, z, km.r * 0.75, km.g * 0.55, km.b * 0.25, km.s * 1.1, alpha * 0.3, 0);
+      }
+    }
+
+    // Golden koi ember trail
+    if (emitTrailNow) {
+      for (let k = 0; k < 4; k++) {
+        spawnSpark(
+          koiX + (Math.random() - 0.5) * 1.8,
+          koiY + (Math.random() - 0.5) * 1.2,
+          koiZ + 4.5 + Math.random() * 2.5,
+          (Math.random() - 0.5) * 1.2, 0.3 + Math.random() * 1.1, 1.5 + Math.random() * 1.5,
+          1.0, 0.66, 0.18, 1.1 + Math.random() * 0.6, 2.8, 0.96, 0.2, 1
+        );
+      }
+    }
+  }
+
+  // Helper: Draw Act 3 Expanding Water Ripples + Moon Reflection + Rising Whale
+  function renderAct3(t, alpha) {
+    if (alpha <= 0.01) return;
+    const localT = clamp((t - 14.5) / 8.0, 0, 1);
+
+    // Expanding concentric golden-cyan ripples on water around the moon reflection
+    const rippleRings = 4;
+    const ptsPerRing = isMobile ? 56 : 84;
+    for (let ring = 0; ring < rippleRings; ring++) {
+      const phase = ((t * 0.42 + ring / rippleRings) % 1.0);
+      const rad = 2.5 + phase * 22.0;
+      const ra = (1 - phase) * alpha * 0.75;
+      for (let i = 0; i < ptsPerRing; i++) {
+        const a = (i / ptsPerRing) * Math.PI * 2;
+        const warm = ring % 2 === 0;
+        pushPoint(
+          Math.cos(a) * rad,
+          -0.2 + Math.sin(a * 6 + t * 3) * 0.08,
+          -20 + Math.sin(a) * rad,
+          warm ? 1.0 : 0.35, warm ? 0.62 : 0.85, warm ? 0.24 : 1.0,
+          2.6, ra, 0
+        );
+      }
+    }
+
+    // Moon reflected on water surface
+    const moonRefAlpha = alpha * (1 - smoothstep(0.45, 0.85, localT));
+    if (moonRefAlpha > 0.02) {
+      for (let i = 0; i < 160; i++) {
+        const a = (i / 160) * Math.PI * 2;
+        const rr = Math.sqrt((i * 17 % 160) / 160) * 3.8;
+        pushPoint(
+          -5.5 + Math.cos(a) * rr + Math.sin(t * 4 + i) * 0.15,
+          -0.18,
+          -18 + Math.sin(a) * rr * 0.9,
+          0.95, 0.92, 0.86, 3.0, moonRefAlpha * 0.55, 0
+        );
+      }
+    }
+
+    // Hero Cyan Whale breaching gracefully from the water and soaring into the fireworks sky
+    const breach = easeInOutCubic(localT);
+    const wx = lerp(-12, 6, breach);
+    const wy = lerp(2.2, 11.5, easeOutCubic(localT)) + Math.sin(localT * Math.PI) * 3.2;
+    const wz = lerp(-16, -26, breach);
+    const yaw = lerp(1.25, 0.72, breach);
+    const pitch = lerp(-0.34, 0.18, breach);
+    drawWhale(wx, wy, wz, yaw, pitch, 1.48, t, false, alpha, localT < 0.55);
+  }
+
+  // Helper: Draw Act 4 Sky Particle Text (Your Name -> 2027)
+  function renderAct4(t, alpha) {
+    if (alpha <= 0.01) return;
+    const localT = clamp((t - 22.0) / 5.5, 0, 1);
+    const morphToYear = smoothstep(0.42, 0.66, localT);
+    const disperse = smoothstep(0.88, 1.0, localT);
+    const mobileScale = aspect < 0.82 ? 0.68 : 1.0;
+
+    // Gentle stardust arc sweeping behind the text
+    for (let i = 0; i < SKY_TEXT_COUNT; i++) {
+      const o = i * 3;
+      const sx = morphSeeds[(i % MORPH_COUNT) * 3];
+      const sy = morphSeeds[(i % MORPH_COUNT) * 3 + 1];
+      const sz = morphSeeds[(i % MORPH_COUNT) * 3 + 2];
+
+      const midBurst = Math.sin(morphToYear * Math.PI) * 4.2;
+      const ang = sx * Math.PI * 2 + t * 2.5;
+
+      let x = lerp(skyNamePts[o], skyYearPts[o], morphToYear) * mobileScale
+            + Math.cos(ang) * midBurst * (0.4 + sy);
+      let y = lerp(skyNamePts[o + 1], skyYearPts[o + 1], morphToYear) * mobileScale + 9.5
+            + Math.sin(ang) * midBurst * (0.4 + sz);
+      let z = lerp(skyNamePts[o + 2], skyYearPts[o + 2], morphToYear) - 24
+            + (sz - 0.5) * midBurst * 2.5;
+
+      if (disperse > 0) {
+        x += (sx - 0.5) * disperse * 18;
+        y += disperse * (3 + sy * 8);
+        z += (sz - 0.5) * disperse * 14;
+      }
+
+      const r = 1.0;
+      const g = lerp(0.86, 0.90, morphToYear) - sx * 0.08;
+      const b = lerp(0.56, 0.62, morphToYear) + sy * 0.14;
+      pushPoint(x, y, z, r, g, b, 2.7 + sz * 2.1, alpha * (1 - disperse), sz > 0.78 ? 1 : 0);
+    }
+
+    // Horizon reflection ring along the distant shore
+    const shorePts = isMobile ? 90 : 160;
+    for (let i = 0; i < shorePts; i++) {
+      const u = (i / (shorePts - 1)) * 2 - 1;
+      pushPoint(u * 42, -1.8, -42 + Math.abs(u) * 8, 1.0, 0.72, 0.32, 2.5, alpha * 0.55, 0);
+    }
+  }
+
+  // Helper: Draw Act 5 Blooming Neon Lotus + Circling Whale
+  function renderAct5(t, alpha) {
+    if (alpha <= 0.01) return;
+    const localT = clamp((t - 27.0) / 4.8, 0, 1);
+    const bloom = easeOutCubic(clamp(localT * 1.45, 0, 1));
+    const spin = t * 0.18;
+
+    for (let i = 0; i < lotusModel.length; i++) {
+      const lm = lotusModel[i];
+      if (lm.isCore) {
+        const a = lm.angle + spin * 1.5;
+        const r = lm.u * (0.4 + bloom * 0.8);
+        pushPoint(
+          Math.cos(a) * r,
+          lm.v * bloom + 0.3,
+          -20 + Math.sin(a) * r,
+          1.0, 0.82, 0.25, 3.0, alpha * 0.92, 1
+        );
+        continue;
+      }
+
+      const tilt = lerp(lm.baseTilt, lm.openTilt, bloom);
+      const a = lm.angle + spin;
+      const dist = lm.u * lm.radius * (0.45 + 0.55 * bloom);
+      // Petal radial projection
+      const radOut = Math.sin(tilt) * dist;
+      const heightUp = Math.cos(tilt) * dist + lm.cup * 0.9;
+      const side = lm.v * lm.halfW * (0.55 + 0.45 * bloom);
+
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const x = ca * radOut - sa * side;
+      const z = -20 + sa * radOut + ca * side;
+      const y = heightUp;
+
+      // Neon magenta-pink edge + electric cyan inner veins (matches frames 00:22 - 00:23!)
+      let r, g, b;
+      if (lm.isEdge) {
+        r = 1.0; g = 0.26 + lm.u * 0.28; b = 0.78 + lm.layerIdx * 0.08;
+      } else {
+        r = 0.22 + lm.u * 0.48; g = 0.86; b = 1.0;
+      }
+      pushPoint(x, y, z, r, g, b, lm.isEdge ? 2.8 : 2.1, alpha * (lm.isEdge ? 0.92 : 0.56), 0);
+    }
+
+    // Cyan whale circling majestically above the neon lotus
+    const orbitA = localT * Math.PI * 1.15 - 0.8;
+    const orbitR = 11.5;
+    const wx = Math.cos(orbitA) * orbitR;
+    const wz = -20 + Math.sin(orbitA) * orbitR;
+    const wy = 9.2 + Math.sin(localT * Math.PI) * 1.8;
+    drawWhale(wx, wy, wz, -orbitA, 0.08, 1.12, t, false, alpha, false);
+  }
+
+  // Helper: Draw Act 6 Twin Whales (Cyan & Gold) + Finale Message ("明年也一起看吧")
+  function renderAct6(t, alpha) {
+    if (alpha <= 0.01) return;
+    const localT = clamp((t - 31.3) / 6.7, 0, 1);
+
+    // Large Cyan Whale gliding from right-to-left slightly upward
+    const w1x = lerp(6.5, -1.5, easeInOutCubic(localT));
+    const w1y = 10.2 + Math.sin(t * 1.2) * 0.9;
+    const w1z = -24;
+    drawWhale(w1x, w1y, w1z, -1.35, -0.08, 1.32, t, false, alpha, false);
+
+    // Companion Golden Whale swimming gracefully beside & slightly below
+    const w2x = lerp(1.5, 4.2, easeInOutCubic(localT));
+    const w2y = 5.4 + Math.sin(t * 1.45 + 1.4) * 0.85;
+    const w2z = -21;
+    drawWhale(w2x, w2y, w2z, -1.25, -0.14, 0.86, t + 0.7, true, alpha, false);
+
+    // Glowing Finale Message ("明年也一起看吧") materializing smoothly below the whales
+    const textIn = smoothstep(0.18, 0.48, localT);
+    if (textIn > 0.01) {
+      const mobileScale = aspect < 0.82 ? 0.62 : 0.95;
+      for (let i = 0; i < SKY_TEXT_COUNT; i++) {
+        const o = i * 3;
+        const sx = morphSeeds[(i % MORPH_COUNT) * 3];
+        const sy = morphSeeds[(i % MORPH_COUNT) * 3 + 1];
+        const sz = morphSeeds[(i % MORPH_COUNT) * 3 + 2];
+        const spread = (1 - textIn) * 8.0;
+        const x = skyMsgPts[o] * mobileScale + (sx - 0.5) * spread;
+        const y = skyMsgPts[o + 1] * mobileScale - 1.2 + (sy - 0.5) * spread;
+        const z = skyMsgPts[o + 2] - 20 + (sz - 0.5) * spread;
+        pushPoint(x, y, z, 1.0, 0.92 - sx * 0.08, 0.78 + sy * 0.14, 2.5 + sz * 1.8, alpha * textIn * 0.94, sz > 0.8 ? 1 : 0);
+      }
+    }
+
+    // Distant illuminated shoreline & water reflection
+    const shorePts = isMobile ? 100 : 180;
+    for (let i = 0; i < shorePts; i++) {
+      const u = (i / (shorePts - 1)) * 2 - 1;
+      pushPoint(u * 44, -5.2, -38, 0.95, 0.76, 0.42, 2.6, alpha * 0.55, 0);
+      if ((i & 1) === 0) {
+        const shimmer = Math.sin(i * 1.7 + t * 2.6) * 0.9 + Math.cos(i * 0.9 - t * 1.8) * 0.6;
+        pushPoint(u * 42, -6.5 + shimmer, -32, 0.42, 0.68, 1.0, 2.2, alpha * 0.30, 0);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 10. MAIN RENDER LOOP
+  // =========================================================================
+  let lastNow = performance.now();
+  let lastFwRealTime = -10;
+  let lastTrailRealTime = -10;
+  let emitTrailNow = false;
+
+  function triggerChoreographedFireworks(t, realTime) {
+    // Periodic fireworks from Act 2 onward
+    if (t < 7.2) return;
+    const interval = t > 31.2 ? 0.55 : (t > 22.0 ? 0.68 : 0.95);
+    if (realTime - lastFwRealTime < interval) return;
+    lastFwRealTime = realTime;
+
+    if (t < 15.0) {
+      // Fireworks behind the ancient river town rooftops
+      spawnFireworkBurst(
+        (Math.random() - 0.5) * 46,
+        14 + Math.random() * 14,
+        -68 - Math.random() * 45,
+        1.15, Math.random() < 0.6 ? 0 : 3, true
+      );
+    } else if (t < 22.5) {
+      // Vibrant multi-color fireworks around the soaring cyan whale
+      spawnFireworkBurst(
+        (Math.random() - 0.5) * 34,
+        8 + Math.random() * 14,
+        -28 - Math.random() * 18,
+        1.15, -1, true
+      );
+    } else if (t < 27.5) {
+      // Grand framing fireworks around Name & 2027
+      const side = Math.random() < 0.5 ? -1 : 1;
+      spawnFireworkBurst(
+        side * (10 + Math.random() * 14),
+        6 + Math.random() * 13,
+        -30 - Math.random() * 14,
+        1.25, -1, true
+      );
+    } else if (t < 31.8) {
+      // Fireworks blooming over the lotus
+      spawnFireworkBurst(
+        (Math.random() - 0.5) * 28,
+        6 + Math.random() * 10,
+        -26 - Math.random() * 12,
+        1.05, Math.random() < 0.5 ? 1 : 2, true
+      );
+    } else {
+      // Grand finale fireworks behind twin whales
+      spawnFireworkBurst(
+        (Math.random() - 0.5) * 36,
+        6 + Math.random() * 14,
+        -32 - Math.random() * 16,
+        1.3, -1, true
+      );
+    }
+  }
+
+  function updateCamera(t) {
+    const portraitPull = aspect < 0.85 ? (0.85 - aspect) * 14.0 : 0.0;
+    let ex = 0, ey = 0, ez = 20 + portraitPull;
+    let tx = 0, ty = 0, tz = 0;
+
+    if (t < 7.2) {
+      ex = Math.sin(t * 0.4) * 1.4;
+      ey = 0.2;
+      ez = 19.5 + portraitPull;
+      tx = 0; ty = 0.3; tz = 0;
+    } else if (t < 15.0) {
+      // Glide smoothly down the ancient river behind the golden koi toward the arched bridge
+      const u = clamp((t - 7.2) / 7.8, 0, 1);
+      ex = Math.sin(u * Math.PI * 1.5) * 2.4;
+      ey = lerp(8.5, 4.8, easeInOutCubic(u));
+      ez = lerp(12, -56, easeInOutCubic(u));
+      tx = 0;
+      ty = lerp(3.8, 4.2, u);
+      tz = ez - 26;
+    } else if (t < 22.5) {
+      // Wide cinematic sweep around the breaching whale
+      const u = clamp((t - 15.0) / 7.5, 0, 1);
+      ex = lerp(-6, 8, easeInOutCubic(u));
+      ey = lerp(3.5, 8.2, easeInOutCubic(u));
+      ez = lerp(8 + portraitPull * 0.7, 10 + portraitPull * 0.8, u);
+      tx = lerp(-2, 1, u);
+      ty = lerp(4.5, 8.5, u);
+      tz = -22;
+    } else if (t < 27.5) {
+      // Centered heroic view of Name -> 2027 in the fireworks sky
+      const u = clamp((t - 22.5) / 5.0, 0, 1);
+      ex = Math.sin(u * Math.PI) * 2.5;
+      ey = 7.5;
+      ez = 11.5 + portraitPull * 1.25;
+      tx = 0; ty = 9.0; tz = -24;
+    } else if (t < 31.8) {
+      // High-angle majestic view looking down on the blooming neon lotus & circling whale
+      const u = clamp((t - 27.5) / 4.3, 0, 1);
+      ex = Math.sin(u * 1.4) * 7.5;
+      ey = lerp(19.5, 16.5, u);
+      ez = lerp(3.0, 6.5, u) + portraitPull * 0.9;
+      tx = 0; ty = 3.0; tz = -20;
+    } else {
+      // Grand finale frame: Twin whales + Moon + Finale message
+      const u = clamp((t - 31.8) / 6.2, 0, 1);
+      ex = Math.sin(u * Math.PI) * 2.2;
+      ey = 4.6;
+      ez = 13.5 + portraitPull * 1.25;
+      tx = 0; ty = 5.4; tz = -22;
+    }
+
+    // Apply subtle user drag parallax
+    dragOffsetYaw = lerp(dragOffsetYaw, targetYaw, 0.08);
+    dragOffsetPitch = lerp(dragOffsetPitch, targetPitch, 0.08);
+    if (!isDragging) {
+      targetYaw *= 0.985;
+      targetPitch *= 0.985;
+    }
+
+    const dx = ex - tx, dy = ey - ty, dz = ez - tz;
+    const cy = Math.cos(dragOffsetYaw), sy = Math.sin(dragOffsetYaw);
+    camPos[0] = tx + dx * cy + dz * sy;
+    camPos[1] = ty + dy + dragOffsetPitch * 9.0;
+    camPos[2] = tz - dx * sy + dz * cy;
+    camTarget[0] = tx;
+    camTarget[1] = ty;
+    camTarget[2] = tz;
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - lastNow) / 1000);
+    lastNow = now;
+
+    const animTime = now * 0.001;
+
+    if (showStarted) {
+      showTime += dt;
+      if (showTime > SHOW_DURATION) {
+        // After finale completes, hold gently on the twin-whale finale with ongoing fireworks
+        showTime = SHOW_DURATION;
+      }
+      sound.update(dt, true);
+      triggerChoreographedFireworks(showTime, animTime);
+      updateFireworks(dt);
+    } else {
+      // Ambient sparkling preview before tapping start
+      showTime = (now * 0.00045) % 1.8;
+      updateFireworks(dt);
+    }
+
+    const t = showTime;
+    emitTrailNow = (animTime - lastTrailRealTime) > 0.028;
+    if (emitTrailNow) lastTrailRealTime = animTime;
+
+    // Show subtle code backdrop only during Act 1
+    if (showStarted && t < 6.8) codeBackdrop.classList.add('visible');
+    else codeBackdrop.classList.remove('visible');
+
+    // Update HUD
+    if (showStarted) {
+      sceneLabelEl.textContent = getSceneTitle(t);
+      timeLabelEl.textContent = `${formatSec(t)} / ${formatSec(SHOW_DURATION)}`;
+      progressFillEl.style.width = `${clamp((t / SHOW_DURATION) * 100, 0, 100)}%`;
+    }
+
+    updateCamera(t);
+
+    // Camera matrices
+    const fovY = aspect < 0.85 ? 0.96 : 0.78;
+    makePerspective(projMat, fovY, aspect, 0.2, 420);
+    makeLookAt(viewMat, camPos[0], camPos[1], camPos[2], camTarget[0], camTarget[1], camTarget[2], 0, 1, 0);
+
+    resetBatch();
+
+    // 1. Background starfield
+    const starAlpha = showStarted ? 0.78 : 0.65;
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      pushPoint(s.x, s.y, s.z, s.r, s.g, s.b, s.s, s.a * starAlpha, 0);
+    }
+
+    // 2. Act cross-fade weights
+    const a1 = 1 - smoothstep(6.8, 7.5, t);
+    const a2 = smoothstep(6.7, 7.5, t) * (1 - smoothstep(14.3, 15.2, t));
+    const a3 = smoothstep(14.3, 15.1, t) * (1 - smoothstep(21.8, 22.6, t));
+    const a4 = smoothstep(21.9, 22.7, t) * (1 - smoothstep(26.9, 27.6, t));
+    const a5 = smoothstep(26.9, 27.6, t) * (1 - smoothstep(31.1, 31.9, t));
+    const a6 = smoothstep(31.2, 32.0, t);
+
+    // 3. Glowing Full Moon (visible from Act 2 onward)
+    if (t > 6.8) {
+      const moonAlpha = smoothstep(6.8, 8.0, t);
+      if (t < 15.1) {
+        drawMoon(-14, 24, -108, 6.8, moonAlpha * a2, animTime);
+      } else if (t < 27.6) {
+        drawMoon(-9.5, 19.5, -48, 4.6, moonAlpha * Math.max(a3, a4), animTime);
+      } else if (t >= 31.2) {
+        drawMoon(-13.5, 17.5, -46, 4.5, moonAlpha * a6, animTime);
+      }
+    }
+
+    // 4. Render active acts
+    if (a1 > 0.01) renderAct1(t, a1);
+    if (a2 > 0.01) renderAct2(t, a2);
+    if (a3 > 0.01) renderAct3(t, a3);
+    if (a4 > 0.01) renderAct4(t, a4);
+    if (a5 > 0.01) renderAct5(t, a5);
+    if (a6 > 0.01) renderAct6(t, a6);
+
+    // 5. Dynamic 3D Fireworks & Trails
+    for (let i = 0; i < MAX_FW; i++) {
+      const life = fwLife[i];
+      if (life <= 0) continue;
+      const frac = clamp(life / fwMaxLife[i], 0, 1);
+      const fade = Math.pow(frac, 0.72);
+      pushPoint(fwX[i], fwY[i], fwZ[i], fwR[i], fwG[i], fwB[i], fwSize[i] * (0.45 + 0.55 * frac), fade * 0.96, fwType[i]);
+    }
+
+    // 6. Upload & Render WebGL
+    gl.clearColor(0.008, 0.012, 0.032, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    gl.uniformMatrix4fv(LOC.view, false, viewMat);
+    gl.uniformMatrix4fv(LOC.proj, false, projMat);
+    gl.uniform1f(LOC.pointScale, canvas.height * 0.048);
+    gl.uniform1f(LOC.maxPointSize, (isMobile ? 16.0 : 20.0) * dpr);
+    gl.uniform1f(LOC.maxHaloSize, 130.0 * dpr);
+    gl.uniform1f(LOC.dpr, dpr);
+    gl.uniform1f(LOC.time, animTime);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertexData.subarray(0, pCount * STRIDE));
+    gl.drawArrays(gl.POINTS, 0, pCount);
+  }
+  requestAnimationFrame(frame);
+
+  // =========================================================================
+  // 11. UI CONTROLS & CUSTOMIZATION / EXPORT
+  // =========================================================================
+  const startOverlay = document.getElementById('startOverlay');
+  const hudTop = document.getElementById('hudTop');
+  const hudBottom = document.getElementById('hudBottom');
+  const soundBtn = document.getElementById('soundBtn');
+  const customModal = document.getElementById('customModal');
+  const inputName = document.getElementById('inputName');
+  const inputYear = document.getElementById('inputYear');
+  const inputMsg = document.getElementById('inputMsg');
+  const inputAudio = document.getElementById('inputAudio');
+
+  function startShow() {
+    sound.init();
+    showStarted = true;
+    showTime = 0;
+    lastFwRealTime = -10;
+    lastTrailRealTime = -10;
+    startOverlay.classList.add('hidden');
+    hudTop.classList.add('visible');
+    hudBottom.classList.add('visible');
+  }
+
+  document.getElementById('startBtn').addEventListener('click', startShow);
+
+  document.getElementById('replayBtn').addEventListener('click', () => {
+    showTime = 0;
+    lastFwRealTime = -10;
+    lastTrailRealTime = -10;
+    showToast('重新播放跨年烟花');
+  });
+
+  soundBtn.addEventListener('click', () => {
+    sound.init();
+    sound.setEnabled(!sound.enabled);
+    soundBtn.textContent = sound.enabled ? '🔊 音乐' : '🔇 静音';
+  });
+
+  // Tap progress bar to jump to any act
+  document.getElementById('progressTrack').addEventListener('click', e => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+    showTime = ratio * SHOW_DURATION;
+    lastFwRealTime = -10;
+  });
+
+  function openCustomModal() {
+    inputName.value = CONFIG.name;
+    inputYear.value = CONFIG.year;
+    inputMsg.value = CONFIG.msg;
+    customModal.classList.add('open');
+  }
+  document.getElementById('customBtn').addEventListener('click', openCustomModal);
+  document.getElementById('openCustomFromStart').addEventListener('click', openCustomModal);
+  document.getElementById('closeModalBtn').addEventListener('click', () => customModal.classList.remove('open'));
+
+  inputAudio.addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (file) {
+      sound.setCustomAudioFile(file);
+      showToast(`已载入音乐：${file.name}`);
+    }
+  });
+
+  document.getElementById('applyCustomBtn').addEventListener('click', () => {
+    CONFIG.name = (inputName.value || '你的名字').trim().slice(0, 12);
+    CONFIG.year = (inputYear.value || '2027').trim().slice(0, 6);
+    CONFIG.msg = (inputMsg.value || '明年也一起看吧').trim().slice(0, 16);
+    rebuildDynamicTexts();
+    customModal.classList.remove('open');
+    if (!showStarted) startShow();
+    else {
+      showTime = 0;
+      lastFwRealTime = -10;
+    }
+    showToast('已更新专属名字与祝福');
+  });
+
+  // Export standalone single HTML file with custom name/year/message baked in!
+  document.getElementById('exportHtmlBtn').addEventListener('click', () => {
+    const custom = {
+      name: (inputName.value || '你的名字').trim().slice(0, 12),
+      year: (inputYear.value || '2027').trim().slice(0, 6),
+      msg: (inputMsg.value || '明年也一起看吧').trim().slice(0, 16)
+    };
+    const cfgScript = document.getElementById('configData');
+    const prevText = cfgScript.textContent;
+    const prevStartHidden = startOverlay.classList.contains('hidden');
+    const prevHudTop = hudTop.classList.contains('visible');
+    const prevHudBot = hudBottom.classList.contains('visible');
+    const prevCode = codeBackdrop.classList.contains('visible');
+    const prevTitle = document.title;
+    const prevCover = document.getElementById('coverTitle').textContent;
+
+    // Reset DOM cleanly for exported copy
+    cfgScript.textContent = JSON.stringify(custom);
+    document.title = `一起跨年 · ${custom.year}`;
+    document.getElementById('coverTitle').textContent = `一起跨年 · ${custom.year}`;
+    startOverlay.classList.remove('hidden');
+    hudTop.classList.remove('visible');
+    hudBottom.classList.remove('visible');
+    codeBackdrop.classList.remove('visible');
+    customModal.classList.remove('open');
+    toastEl.classList.remove('show');
+
+    const htmlStr = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+    // Restore live UI state
+    cfgScript.textContent = prevText;
+    document.title = prevTitle;
+    document.getElementById('coverTitle').textContent = prevCover;
+    if (prevStartHidden) startOverlay.classList.add('hidden');
+    if (prevHudTop) hudTop.classList.add('visible');
+    if (prevHudBot) hudBottom.classList.add('visible');
+    if (prevCode) codeBackdrop.classList.add('visible');
+    customModal.classList.add('open');
+
+    const blob = new Blob([htmlStr], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `一起跨年_${custom.name}_${custom.year}.html`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    showToast('已导出专属单文件 HTML');
+  });
+})();
+</script>
+</body>
+</html>
